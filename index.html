@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14213d">
+<title>ডট বার্স্ট</title>
+<style>
+:root{
+  --bg:#f3efe6; --panel:#fffdf8; --ink:#1d2433; --muted:#6b7280; --line:#d9d2c2;
+  --p0:#e63946; --p1:#1d7de0; --p2:#2a9d5c; --p3:#f4a300;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10151f; --panel:#1a2232; --ink:#eef1f7; --muted:#97a1b5; --line:#2b3550;
+    --p0:#ff5d6c; --p1:#4ea1ff; --p2:#3ccf84; --p3:#ffc233;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",sans-serif;
+  display:flex;flex-direction:column;align-items:center;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);
+  user-select:none;-webkit-user-select:none;
+}
+h1{font-size:1.5rem;margin:0 0 4px;letter-spacing:.2px}
+.sub{color:var(--muted);font-size:.9rem;margin:0 0 16px;text-align:center}
+.screen{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center}
+.hidden{display:none!important}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%}
+.card h2{margin:0 0 12px;font-size:1.05rem}
+.choices{display:flex;gap:10px;margin-bottom:16px}
+.choice{flex:1;padding:14px 0;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer}
+.choice[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font:inherit;font-size:1.05rem;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);width:auto;padding:8px 14px;font-size:.9rem}
+ul.rules{margin:16px 0 0;padding-left:1.1em;color:var(--muted);font-size:.9rem;line-height:1.55}
+
+.bar{display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:14px;gap:10px}
+.turn{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.1rem}
+.chip{width:22px;height:22px;border-radius:50%;background:var(--c);transition:background .2s}
+.players{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;justify-content:center;min-height:30px}
+.pl{display:flex;align-items:center;gap:6px;font-size:.85rem;padding:4px 10px;border-radius:999px;border:2px solid transparent;background:var(--panel);transition:border-color .2s}
+.pl.active{border-color:var(--c)}
+.pl.out{opacity:.4;text-decoration:line-through}
+.pl i{width:10px;height:10px;border-radius:50%;background:var(--c);display:block}
+
+.board{
+  --c:var(--ink);
+  display:grid;grid-template-columns:repeat(5,1fr);gap:6px;
+  width:min(100%,420px);aspect-ratio:1;padding:8px;
+  background:var(--panel);border:3px solid var(--c);border-radius:18px;
+  transition:border-color .25s;
+}
+.cell{
+  position:relative;border-radius:10px;border:1.5px solid var(--line);background:transparent;
+  display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:4%;padding:12%;
+  cursor:pointer;font:inherit;color:inherit;
+}
+.cell:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.cell[data-o="0"]{--c:var(--p0)}.cell[data-o="1"]{--c:var(--p1)}
+.cell[data-o="2"]{--c:var(--p2)}.cell[data-o="3"]{--c:var(--p3)}
+.cell[data-o]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.dot{width:32%;aspect-ratio:1;border-radius:50%;background:var(--c);flex:none}
+.cell[data-n="1"] .dot{width:42%}
+.cell[data-n="2"] .dot{width:36%}
+.cell[data-n="3"]{gap:2%}
+.cell[data-n="3"] .dot{width:34%}
+.cell.pop{animation:pop .28s ease-out}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cell.pop{animation:none}}
+
+.win{text-align:center}
+.win .chip{width:40px;height:40px;margin:0 auto 10px}
+.win h2{margin:0 0 14px;font-size:1.3rem}
+</style>
+</head>
+<body>
+
+<div id="setup" class="screen">
+  <h1>ডট বার্স্ট</h1>
+  <p class="sub">একই ফোনে পালা করে খেলুন</p>
+  <div class="card">
+    <h2>কতজন খেলবেন?</h2>
+    <div class="choices" id="choices">
+      <button class="choice" data-p="2" aria-pressed="true">২</button>
+      <button class="choice" data-p="3" aria-pressed="false">৩</button>
+      <button class="choice" data-p="4" aria-pressed="false">৪</button>
+    </div>
+    <button class="btn" id="start">খেলা শুরু করুন</button>
+    <ul class="rules">
+      <li>নিজের ঘর বা খালি ঘরে ট্যাপ করে একটি ডট যোগ করুন।</li>
+      <li>ঘরে ৩টি ডট থাকলে আবার ট্যাপ করলে বিস্ফোরণ হয়, চারপাশের ঘরে একটি করে ডট ছড়ায়।</li>
+      <li>প্রতিপক্ষের ঘর ভরে গেলে সেটিও ফাটে এবং আপনার রঙে বদলে যায় — এভাবে চেইন রিঅ্যাকশন চলে।</li>
+      <li>সব প্রতিপক্ষকে শেষ করে দিলে জয়।</li>
+    </ul>
+  </div>
+</div>
+
+<div id="game" class="screen hidden">
+  <div class="bar">
+    <div class="turn"><span class="chip" id="turnChip"></span><span id="turnText"></span></div>
+    <button class="btn ghost" id="restart">নতুন খেলা</button>
+  </div>
+  <div class="players" id="players"></div>
+  <div class="board" id="board" role="grid" aria-label="৫×৫ বোর্ড"></div>
+</div>
+
+<div id="winScreen" class="screen win hidden">
+  <div class="card">
+    <span class="chip" id="winChip"></span>
+    <h2 id="winText"></h2>
+    <button class="btn" id="again">আবার খেলুন</button>
+  </div>
+</div>
