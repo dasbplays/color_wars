@@ -24,7 +24,7 @@ h1{margin:0 0 4px;font-size:1.7rem}
 ul.rules{margin:16px 0 0;padding-left:1.1em;text-align:left;color:#6b7280;font-size:.88rem;line-height:1.5}
 #game{position:fixed;inset:0}
 #boardWrap{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;padding:0 2px}
-.board{display:grid;gap:6px;width:min(calc(100vw - 4px),460px);aspect-ratio:1;position:relative}
+.board{display:grid;gap:6px;width:min(100vw - 4px,460px);width:min(calc(100vw - 4px),460px);aspect-ratio:1;position:relative}
 .cell{border:0;border-radius:14%;padding:0;background:var(--cell);position:relative;transition:background .3s}
 .cell.hl{background:var(--hl)}
 .cell.flash{background:color-mix(in srgb,var(--cell) 40%,#fff)}
@@ -89,6 +89,7 @@ ul.rules{margin:16px 0 0;padding-left:1.1em;text-align:left;color:#6b7280;font-s
   var BG   = ["#f89a77","#62acd0","#95c97c","#e0bb5c"];
   var CELL = ["#ffead2","#e9efe0","#f0f0d2","#fcefd0"];
   var HL   = ["#ffc9bd","#a6e2f5","#c0f09c","#ffe29a"];
+  // dot layouts (percent inside the piece)
   var POS = {
     1:[[50,50]],
     2:[[36,50],[64,50]],
@@ -123,7 +124,7 @@ ul.rules{margin:16px 0 0;padding-left:1.1em;text-align:left;color:#6b7280;font-s
   $("exit").onclick = function(){ if(over || confirm("Quit this game?")) show("setup"); };
 
   function startGame(p){
-    players = p; N = (p === 2) ? 5 : 7; cur = 0; moved = {}; busy = false; over = false; lastEmpty = -1;
+    players = p; N = (p === 2) ? 5 : 7; cur = Math.floor(Math.random() * p); moved = {}; busy = false; over = false; lastEmpty = -1;
     grid = []; cells = [];
     var board = $("board"); board.innerHTML = "";
     board.style.gridTemplateColumns = "repeat(" + N + ",1fr)";
@@ -182,10 +183,10 @@ ul.rules{margin:16px 0 0;padding-left:1.1em;text-align:left;color:#6b7280;font-s
     if(busy || over) return;
     var g = grid[r][c];
     if(!moved[cur]){
-      if(g.o !== -1) return;
+      if(g.o !== -1) return;           // first move: any empty tile, 3 dots
       g.n = MAX; g.o = cur;
     } else {
-      if(g.o !== cur) return;
+      if(g.o !== cur) return;          // later moves: only your own pieces
       g.n++;
     }
     busy = true; moved[cur] = true; lastEmpty = -1;
@@ -210,12 +211,14 @@ ul.rules{margin:16px 0 0;padding-left:1.1em;text-align:left;color:#6b7280;font-s
       for(var r = 0; r < N; r++) for(var c = 0; c < N; c++) if(grid[r][c].n > MAX) list.push([r,c]);
       if(!list.length) return;
 
+      // step 1: show the 4-corner dots on bursting pieces, brief pause
       list.forEach(function(rc){
         var g = grid[rc[0]][rc[1]], el = cells[rc[0]*N + rc[1]];
         drawPiece(el, {n:4, o:g.o}, true);
       });
       await sleep(160);
 
+      // step 2: dots fly to the 4 neighbors
       var flyers = [];
       list.forEach(function(rc){
         var r = rc[0], c = rc[1], el = cells[r*N + c], cc = center(el);
@@ -239,6 +242,7 @@ ul.rules{margin:16px 0 0;padding-left:1.1em;text-align:left;color:#6b7280;font-s
       await sleep(230);
       flyers.forEach(function(f){ f.remove(); });
 
+      // apply the burst
       list.forEach(function(rc){
         var r = rc[0], c = rc[1], g = grid[r][c];
         g.n -= MAX + 1;
