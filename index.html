@@ -160,8 +160,10 @@ h1{margin:0 0 6px;font-size:2.6rem;font-weight:900;letter-spacing:.5px}
   async function intro(){
     var win = Math.floor(Math.random() * players);
     var ov = $("intro"), fl = $("flower"), tx = $("introText");
+    [ov, fl, tx].forEach(function(e){ e.getAnimations().forEach(function(a){ a.cancel(); }); });
     ov.style.opacity = 1; ov.classList.remove("hidden");
-    fl.innerHTML = ""; tx.style.opacity = 0;
+    fl.innerHTML = ""; fl.style.transform = "none";
+    tx.innerHTML = ""; tx.style.opacity = 0; tx.style.transform = "translate(-50%,-50%)";
     var pt = [];
     for(var p = 0; p < players; p++){
       var d = document.createElement("div");
@@ -191,9 +193,11 @@ h1{margin:0 0 6px;font-size:2.6rem;font-weight:900;letter-spacing:.5px}
     tx.animate([{opacity:0,transform:"translate(-50%,-50%) scale(.3)"},{opacity:1,transform:"translate(-50%,-50%) scale(1)"}], {duration:380, easing:EASE, fill:"forwards"});
     tone(784,.25,"sine",.16);
     await sleep(1000);
-    var f = ov.animate([{opacity:1},{opacity:0}], {duration:300, fill:"forwards"});
+    ov.animate([{opacity:1},{opacity:0}], {duration:300});
     await sleep(300);
     ov.classList.add("hidden");
+    [ov, fl, tx].forEach(function(e){ e.getAnimations().forEach(function(a){ a.cancel(); }); });
+    pt.forEach(function(e){ e.getAnimations().forEach(function(a){ a.cancel(); }); });
     return win;
   }
 
